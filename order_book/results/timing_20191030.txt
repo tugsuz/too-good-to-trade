@@ -1,0 +1,29 @@
+Timing of the engine on one full day, 30 October 2019 (293,989,079 messages, 9,035,016,843 bytes unpacked).
+
+Machine: a cloud machine with two cores (Intel Xeon, 2.1 GHz) and 15 GB of memory. One thread. g++ 13.3, -O3.
+The unpacked file was in memory (page cache) and was read through mmap. A download ran on the same machine
+during these runs, so each number is rough. Two runs of the same program differ by about one second.
+Every run wrote the same output files as the first full run of the day, byte for byte.
+
+version                                                 seconds  million messages a second   note
+Only reading and counting                                   3.3                      89.88   timing run
+Both containers plain (std::map, std::unordered_map)      123.5                       2.38   an earlier run of the same evening
+Plain order store, fast book                              105.0                       2.80   timing run
+Fast order store, plain book                               84.9                       3.46   timing run
+Both fast, no loading ahead                                45.8                       6.43   timing run
+Both fast, memory is loaded ahead                          43.3                       6.79   timing run, first of two
+Both fast, memory is loaded ahead                          44.4                       6.62   timing run, second of two
+
+Later runs of the same evening, each beside another job on the same machine:
+  both fast, memory is loaded ahead, 30 October 2019: 47.6 seconds
+  both containers plain, 30 October 2019: 136.2 seconds
+  both fast, 30 January 2019 (368,366,634 messages): 58.2 seconds alone, 59.7 seconds beside another run
+  both containers plain, 30 January 2019: 161.7 seconds beside another run
+  both fast, from the compressed file through gzip and a pipe, 30 October 2019: 105.8 seconds beside another run
+
+Memory of the engine without the mapped input file: 152 MB with the fast containers, 186 MB with the plain ones.
+
+What happens in the fast book on this day (counted with a scratch build of the engine):
+  101.5 million new orders went to a price level that was already there, 52.7 million opened a new level.
+  37 percent of the new levels were opened at the very best price.
+  Adding or removing a level moved 11 other levels on average. The largest side had 3,733 levels.
