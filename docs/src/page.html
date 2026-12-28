@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Too good to trade: what a backtest on Fed statements hides</title>
+<meta name="description" content="What a backtest on Fed statements hides: the model's memory and a thin order book. Two checks, with the data, the code and a C++ order book engine that runs in the page.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Too good to trade">
+<meta property="og:description" content="What a backtest on Fed statements hides: the model's memory and a thin order book.">
+<meta property="og:url" content="https://tugsuz.github.io/too-good-to-trade/">
+<meta property="og:image" content="https://tugsuz.github.io/too-good-to-trade/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* One reading column on cool grey paper. Text in a serif, controls and numbers in a sans and a mono face.
+   Plots sit on white. Blue is the data, orange is the visitor's own mark. */
+:root {
+  --paper: #F3F4F6; --surface: #FFFFFF; --ink: #16202E; --ink-2: #5B6472; --rule: #D5DAE1; --grid: #E7E9ED;
+  --data: #257DE0; --deep: #0E3D7E; --you: #F47230; --you-ink: #A3410B; --band: #D5DAE1; --tag: #E9EDF3;
+  --serif: "Iowan Old Style", Charter, "Bitstream Charter", "Palatino Linotype", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.55 var(--serif); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.wrap { max-width: 47rem; margin: 0 auto; padding: 0 20px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; text-wrap: balance; color: var(--deep); margin: 0; }
+h1 { font-size: clamp(1.9rem, 5.6vw, 2.9rem); line-height: 1.12; letter-spacing: -0.01em; }
+h2 { font-size: clamp(1.5rem, 4.2vw, 2.05rem); line-height: 1.18; }
+h3 { font-size: 1.2rem; line-height: 1.3; color: var(--ink); margin-top: 2.2rem; }
+p { margin: 0.9rem 0 0; }
+a { color: var(--deep); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--you); outline-offset: 2px; }
+.small { font: 0.84rem/1.45 var(--sans); color: var(--ink-2); }
+.eyebrow { font: 600 0.78rem/1.3 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+section { padding: 3.2rem 0 0.5rem; border-top: 1px solid var(--rule); margin-top: 3.2rem; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 18px; margin-top: 1.1rem; }
+button { font: 600 0.95rem/1 var(--sans); color: #fff; background: var(--deep); border: 0; border-radius: 4px; padding: 0.7rem 1rem;
+  cursor: pointer; }
+button.quiet { color: var(--deep); background: transparent; box-shadow: inset 0 0 0 1.5px var(--deep); }
+button:disabled { opacity: 0.45; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+label, select, input, output { font: 0.95rem/1.3 var(--sans); }
+select { padding: 0.45rem 0.5rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); color: var(--ink); max-width: 100%; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--rule); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%;
+  background: var(--you); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--you); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--rule); }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--you); border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--you); }
+input[type=range]:disabled { opacity: 0.5; cursor: default; }
+table { border-collapse: collapse; width: 100%; font: 0.9rem/1.35 var(--sans); font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--ink-2); }
+.scroll { overflow-x: auto; }
+details { margin-top: 0.8rem; }
+summary { font: 0.88rem/1.3 var(--sans); color: var(--deep); cursor: pointer; width: fit-content; }
+.chart { position: relative; margin-top: 0.6rem; }
+.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.chart:focus-within svg { outline: 2px solid var(--you); outline-offset: 3px; }
+details table { font-size: 0.82rem; }
+details th, details td { padding: 0.35rem 0.3rem; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font: 0.8rem/1.35 var(--sans); padding: 6px 8px;
+  border-radius: 4px; max-width: 16rem; z-index: 2; }
+.tip b { font-weight: 700; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font: 0.84rem/1.4 var(--sans); color: var(--ink-2); margin-top: 0.5rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--data); }
+.key.ring { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ink-2); }
+.key.dash { width: 18px; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--ink-2); }
+.key.line { width: 18px; height: 3px; border-radius: 2px; }
+.key.box { width: 16px; height: 10px; border-radius: 2px; background: var(--band); }
+.key.you { width: 3px; height: 14px; border-radius: 1px; background: var(--you); }
+</style>
+</head>
+<body>
+
+<style>
+header { padding: clamp(1.4rem, 5vw, 2.6rem) 0 0; }
+header h1 { margin-top: 0.5rem; }
+.lead { font-size: 1.18rem; line-height: 1.45; margin-top: 0.6rem; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem; }
+.jump a { font: 600 0.88rem/1 var(--sans); color: var(--deep); text-decoration: none; padding: 0.5rem 0.7rem; border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--deep); }
+.jump a:hover { background: var(--deep); color: #fff; }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 14px; margin-top: 1.2rem; }
+.result { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--rule);
+  border-top: 4px solid var(--data); border-radius: 6px; padding: 14px 18px 16px; min-width: 0; }
+.result:hover { border-color: var(--data); }
+.mini { margin-top: 0.6rem; }
+.mini svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+.result .legend { margin-top: 0.3rem; font-size: 0.78rem; }
+.result p { font-size: 0.98rem; line-height: 1.42; margin-top: 0.6rem; }
+.go { font: 600 0.9rem/1.2 var(--sans); color: var(--deep); margin-top: 0.7rem; text-decoration: underline; text-underline-offset: 3px; }
+.engine-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 14px; padding: 12px 18px; border-top-width: 1px; }
+.engine-line .go { margin: 0; }
+.links { margin-top: 1rem; }
+.links a { margin-right: 1.1rem; }
+</style>
+<header>
+<div class="wrap">
+  <div class="eyebrow">Mehmet Tugsuz, December 2026</div>
+  <h1>Too good to trade</h1>
+  <p class="lead">What a backtest on Fed statements hides: the model's memory and a thin order book.</p>
+  <nav class="jump" aria-label="Parts of this page">
+    <a href="#forecast">1 The forecast</a><a href="#order-book">2 The order book</a><a href="#engine">3 The C++ engine</a>
+  </nav>
+
+  <div class="results">
+    <a class="result" href="#forecast">
+      <div class="eyebrow">1. The forecast is memory</div>
+      <div class="mini"><!--FORECAST_PICTURE--></div>
+      <p>A language model said if the 2-year Treasury yield would be higher one month after each of
+      <<forecast_statements|.0f>> Fed statements. With the date alone and no text it is right as often as with the text.</p>
+      <div class="go">Guess a meeting yourself</div>
+    </a>
+    <a class="result" href="#order-book">
+      <div class="eyebrow">2. The book is thin at the release</div>
+      <div class="mini"><!--BOOK_PICTURE--></div>
+      <div class="legend"><span><i class="key line" style="background:var(--data)"></i>three Fed days</span><span><i class="key box"></i>eight other days</span></div>
+      <p>Size at the best bid and ask of ten large ETFs on Nasdaq. In the last ten seconds before the statement
+      <<book_size_last_10s_low|.0f>> to <<book_size_last_10s_high|.0f>> percent of it is left, and a trade of one million
+      dollars there costs <<book_cost_1_s_before_times_low|.0f>> to <<book_cost_1_s_before_times_high|.0f>> times as much as usual.</p>
+      <div class="go">Pick the moment to pull your quotes</div>
+    </a>
+  </div>
+  <a class="result engine-line" href="#engine">
+    <span>3. A C++ engine rebuilt these books: <<engine_messages_millions|.0f>> million messages in about
+    <<engine_seconds_about|.0f>> seconds on one thread. It also runs in this page.</span>
+    <span class="go">Run it</span>
+  </a>
+  <p class="small">These are two separate checks around the same event. They use different data: a one-month move of a
+  yield on <<forecast_statements|.0f>> dates, and three Fed days in seconds. So they do not add up to one profit number. The
+  first matters for every backtest with a language model. The second matters for trades in the seconds around the
+  release.</p>
+  <p class="links small"><a href="report.pdf">Report (PDF)</a><a href="https://github.com/tugsuz/too-good-to-trade">Code and data on GitHub</a></p>
+</div>
+</header>
+
+<style>
+.statement { font: 1rem/1.55 var(--serif); max-height: 21rem; overflow-y: auto; border-left: 3px solid var(--rule); padding: 2px 0 2px 14px; }
+.statement p:first-child { margin-top: 0; }
+.tag { font: 0.82em var(--mono); background: var(--tag); border-radius: 3px; padding: 1px 4px; white-space: nowrap; }
+.guess { margin-top: 14px; }
+.guess output { font: 600 1.5rem/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--you-ink); min-width: 3.4rem; }
+.guess .slider { flex: 1 1 12rem; }
+.answer { margin-top: 14px; border-top: 1px solid var(--grid); padding-top: 4px; }
+.answer div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--grid);
+  font: 0.95rem/1.4 var(--sans); }
+.answer div span:first-child { color: var(--ink-2); }
+.answer b { font-weight: 600; }
+@media (max-width: 440px) { .answer div { grid-template-columns: 1fr; gap: 0; } }
+</style>
+<section id="forecast">
+<div class="wrap">
+  <div class="eyebrow">1. The forecast</div>
+  <h2>The model does not need the text. The date is enough.</h2>
+  <p>I asked Claude Opus 5.6 one question about each of <<forecast_statements|.0f>> scheduled Fed statements from
+  <<forecast_first_year|d>> to <<forecast_last_year|d>>: is the 2-year Treasury yield higher
+  <<forecast_trading_days|d>> trading days after the release? The rules were fixed before any answer was compared with the
+  market. With the text and the date the model is right in <<forecast_right_opus_full|.0f>> percent of the cases. With
+  the date alone it is right in <<forecast_right_opus_date|.0f>> percent.</p>
+  <p class="small">The vendor gives October 2026 as the end of this model's reliable knowledge, and June 2026 for the small
+  model below. The day on which the trade is closed lies inside that time for all
+  <<forecast_outcome_before_large_model|d>> meetings in the case of the large model, and for
+  <<forecast_outcome_before_small_model|d>> in the case of the small one. So the test has no meeting that the large model
+  cannot know.</p>
+
+  <h3>Which meeting is this?</h3>
+  <p>The usual remedy is to hide the text. A third model masked and rewrote every statement until a small model, Claude
+  Haiku 5.5, had missed the meeting three times in a row. Here is one of the <<forecast_statements|.0f>> rewritten texts. Guess
+  its year.</p>
+  <div class="panel" id="game">
+    <div class="statement" id="game-text" tabindex="0" aria-label="A rewritten Fed statement"></div>
+    <div class="guess row">
+      <label for="game-year">Your guess</label>
+      <output id="game-year-shown" for="game-year">2012</output>
+      <span class="slider"><input type="range" id="game-year" min="1998" max="2026" step="1" value="2012"></span>
+      <button id="game-guess">Guess</button>
+    </div>
+    <div class="answer" id="game-answer" aria-live="polite" hidden></div>
+    <div class="row" style="margin-top:12px">
+      <button class="quiet" id="game-next">Another text</button>
+      <span class="small" id="game-score"></span>
+    </div>
+  </div>
+  <p class="small">The loop stops when the small model has missed the meeting by more than <<forecast_guess_window_days|d>> days
+  three times in a row. So its three guesses are always misses of the meeting. Many still name the right year:
+  <<forecast_small_right_year_guesses|.0f>> of the <<forecast_small_guesses|.0f>> guesses, for
+  <<forecast_small_right_year_texts|.0f>> of the texts. The large model was asked once, after the loop.</p>
+
+  <h3>What the model saw, and how often it was right</h3>
+  <div class="panel">
+    <div class="chart" id="forecast-chart"></div>
+    <div class="legend">
+      <span><i class="key"></i>Claude Opus 5.6</span>
+      <span><i class="key ring"></i>Claude Haiku 5.5</span>
+      <span><i class="key dash"></i>best of <<forecast_rules_tried|.0f>> simple rules, <<forecast_rule_best|.0f>> percent</span>
+    </div>
+    <p class="small">Share of right answers on <<forecast_statements|.0f>> statements, as the mean of the hit rate on rises and the
+    hit rate on falls. Always saying the same gives 50. Lines are 90 percent intervals.</p>
+    <details><summary>Show the numbers</summary><div class="scroll" id="forecast-table"></div></details>
+  </div>
+
+  <h3>What follows</h3>
+  <p>The usual backtest is contaminated. The release date alone, with no text, gives <<forecast_right_opus_date|.0f>>
+  percent. The best of <<forecast_rules_tried|.0f>> simple rules gives <<forecast_rule_best|.0f>>. The usual backtest is
+  wrong <<forecast_wrong_opus_full|.0f>> times, and never when the yield moved by <<forecast_large_move_bp|.0f>> basis
+  points or more.</p>
+  <p>Hidden texts take the forecast away from the model that ran the check. The small model falls from
+  <<forecast_right_haiku_full|.0f>> percent to <<forecast_right_haiku_neutered|.0f>>. With a card of twelve fixed answers
+  it stands at <<forecast_right_haiku_card|.0f>> too, so this can be lost memory or lost content.</p>
+  <p>They do not take it away from a stronger reader. The large model named the exact meeting day of
+  <<forecast_exact_day|.0f>> of the <<forecast_statements|.0f>> hidden texts, and the day of another meeting for the other
+  <<forecast_not_found|.0f>>. With the hidden texts it was right in <<forecast_right_opus_neutered|.0f>> percent of the
+  cases. So the check has to be run with the model that reads. A pass today can fail with the next model.</p>
+  <p>An order to forget does not remove the memory either. Told to use only what was known on the release day, the large
+  model is right in <<forecast_right_opus_told|.0f>> percent, and it says that it is <<forecast_sure_opus_told|.0f>>
+  percent sure.</p>
+  <p>A desk can test its own backtest in the same way. The run with the date alone cost
+  <<forecast_cost_date_alone_cents|.0f>> cents here.</p>
+
+  <h3>Limits</h3>
+  <p>This is a test of a backtest. It does not show that a language model cannot forecast, and it says nothing about the
+  next meeting, where the model has nothing to remember. It covers one family of models, one market and one kind of
+  text. No meeting lies after the knowledge of the large model, so the test has no reader without memory to compare
+  with, apart from simple rules. Parts of it are known from earlier work: that the date alone is enough, that an order to
+  forget fails, and that masking the dates in a text does not help. The report names the sources.</p>
+</div>
+</section>
+
+<style>
+.controls { margin-top: 12px; }
+.readout { font: 1rem/1.45 var(--sans); margin-top: 12px; min-height: 2.9em; }
+.readout b { font-weight: 600; }
+.measure { position: relative; display: inline-flex; border: 1.5px solid var(--deep); border-radius: 4px; overflow: hidden; }
+.measure label { padding: 0.42rem 0.7rem; cursor: pointer; color: var(--deep); font-weight: 600; font-size: 0.88rem; }
+.measure input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.measure input:checked + label { background: var(--deep); color: #fff; }
+.measure input:focus-visible + label { outline: 3px solid var(--you); outline-offset: -3px; }
+.key.navy { background: var(--deep); }
+.key.dashes { width: 18px; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--deep); }
+</style>
+<section id="order-book">
+<div class="wrap">
+  <div class="eyebrow">2. The trade</div>
+  <h2>In the last ten seconds before the statement, <<book_size_last_10s_low|.0f>> to <<book_size_last_10s_high|.0f>> percent of the usual size is left</h2>
+  <p>I rebuilt the Nasdaq order book from the public message files of the exchange. The folder holds three days with a
+  scheduled Fed statement: 30 January 2019, 30 October 2019 and 10 December 2025. They are the only Fed days in it. Eight
+  other days serve as comparison. Size means the shares at the best bid and the best ask, in percent of their level
+  from 30 to 5 minutes before the hour on the same day. Each number is a median over ten large ETFs. All of it is the
+  Nasdaq book alone.</p>
+
+  <h3>The statement comes at 14:00. When would you pull your quotes?</h3>
+  <p>Move the orange line to your moment. Then look at what the book did on 10 December 2025.</p>
+  <div class="panel" id="book">
+    <div class="row">
+      <label for="book-event">Event</label>
+      <select id="book-event"></select>
+      <span class="measure" role="radiogroup" aria-label="Measure">
+        <input type="radio" name="book-measure" id="book-measure-size" value="size" checked><label for="book-measure-size">Size</label>
+        <input type="radio" name="book-measure" id="book-measure-cost" value="cost"><label for="book-measure-cost">Cost</label>
+        <input type="radio" name="book-measure" id="book-measure-spread" value="spread"><label for="book-measure-spread">Spread</label>
+      </span>
+    </div>
+    <div class="small" id="book-axis" style="margin-top:12px"></div>
+    <div class="chart" id="book-chart"></div>
+    <div class="legend" id="book-legend"></div>
+    <div class="controls">
+      <label for="book-time" id="book-time-label">Your moment</label>
+      <input type="range" id="book-time" min="-600" max="-10" step="10" value="-60">
+    </div>
+    <div class="readout" id="book-readout" aria-live="polite"></div>
+    <div class="row"><button id="book-show">Show what the book did</button></div>
+    <details><summary>Show the numbers</summary><div class="scroll" id="book-table"></div></details>
+  </div>
+
+  <h3>The last minute, second by second</h3>
+  <p>The chart above moves in steps of ten seconds. This one has every second of the minute before and the minute
+  after 14:00. Cost is what a trade of one million dollars pays against the mid price, if it takes the orders that stand
+  in the Nasdaq book at that moment. It is shown as a multiple of the usual cost of the same day.</p>
+  <div class="panel">
+    <div class="small">Cost of a trade of one million dollars, times the usual cost of the day. Median of ten large ETFs.</div>
+    <div class="chart" id="minute-chart"></div>
+    <div class="legend" id="minute-legend"></div>
+    <details><summary>Show the numbers</summary><div class="scroll" id="minute-table"></div></details>
+  </div>
+  <p class="small">One second before the statement the cost is <<book_cost_1_s_before_times_2019_01_30|.1f>>,
+  <<book_cost_1_s_before_times_2019_10_30|.1f>> and <<book_cost_1_s_before_times_2025_12_10|.1f>> times the usual cost.
+  In basis points that is <<book_cost_1_s_before_2019_01_30|.1f>>, <<book_cost_1_s_before_2019_10_30|.1f>> and
+  <<book_cost_1_s_before_2025_12_10|.1f>>. On the eight other days it is <<book_other_days_cost_1_s_before_low|.1f>> to
+  <<book_other_days_cost_1_s_before_high|.1f>> times. The highest second comes
+  <<book_cost_highest_seconds_after_2019_01_30|d>> seconds after 14:00:00 on 30 January 2019,
+  <<book_cost_highest_seconds_before_2019_10_30|d>> seconds before it on 30 October 2019 and
+  <<book_cost_highest_seconds_after_2025_12_10|d>> second after it on 10 December 2025, there at
+  <<book_cost_highest_times_2025_12_10|.0f>> times the usual cost.</p>
+
+  <h3>The three Fed days side by side</h3>
+  <div class="panel scroll">
+    <table class="days">
+      <thead><tr><th></th><th>30 Jan 2019</th><th>30 Oct 2019</th><th>10 Dec 2025</th><th>Eight other days</th></tr></thead>
+      <tbody>
+        <tr><td>Size, last ten seconds before</td><td><<book_size_last_10s_2019_01_30|.0f>>%</td><td><<book_size_last_10s_2019_10_30|.0f>>%</td><td><<book_size_last_10s_2025_12_10|.0f>>%</td><td><<book_other_days_last_10s_low|.0f>> to <<book_other_days_last_10s_high|.0f>>%</td></tr>
+        <tr><td>Size, ten minutes after</td><td><<book_size_10_min_after_2019_01_30|.0f>>%</td><td><<book_size_10_min_after_2019_10_30|.0f>>%</td><td><<book_size_10_min_after_2025_12_10|.0f>>%</td><td><<book_other_days_10_min_after_low|.0f>> to <<book_other_days_10_min_after_high|.0f>>%</td></tr>
+        <tr><td>Cost one minute before, times the usual cost</td><td><<book_cost_1_min_before_times_2019_01_30|.1f>></td><td><<book_cost_1_min_before_times_2019_10_30|.1f>></td><td><<book_cost_1_min_before_times_2025_12_10|.1f>></td><td><<book_other_days_cost_1_min_before_low|.1f>> to <<book_other_days_cost_1_min_before_high|.1f>></td></tr>
+        <tr><td>Cost one second before</td><td><<book_cost_1_s_before_times_2019_01_30|.1f>></td><td><<book_cost_1_s_before_times_2019_10_30|.1f>></td><td><<book_cost_1_s_before_times_2025_12_10|.1f>></td><td><<book_other_days_cost_1_s_before_low|.1f>> to <<book_other_days_cost_1_s_before_high|.1f>></td></tr>
+        <tr><td>The same in basis points</td><td><<book_cost_1_s_before_2019_01_30|.1f>></td><td><<book_cost_1_s_before_2019_10_30|.1f>></td><td><<book_cost_1_s_before_2025_12_10|.1f>></td><td></td></tr>
+        <tr><td>Cost five minutes after</td><td><<book_cost_5_min_after_times_2019_01_30|.1f>></td><td><<book_cost_5_min_after_times_2019_10_30|.1f>></td><td><<book_cost_5_min_after_times_2025_12_10|.1f>></td><td><<book_other_days_cost_5_min_after_low|.1f>> to <<book_other_days_cost_5_min_after_high|.1f>></td></tr>
+        <tr><td>Cost ten minutes after</td><td><<book_cost_10_min_after_times_2019_01_30|.1f>></td><td><<book_cost_10_min_after_times_2019_10_30|.1f>></td><td><<book_cost_10_min_after_times_2025_12_10|.1f>></td><td><<book_other_days_cost_10_min_after_low|.1f>> to <<book_other_days_cost_10_min_after_high|.1f>></td></tr>
+        <tr><td>Size twenty minutes after</td><td><<book_size_20_min_after_2019_01_30|.0f>>%</td><td><<book_size_20_min_after_2019_10_30|.0f>>%</td><td><<book_size_20_min_after_2025_12_10|.0f>>%</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">The eight other days are 30 July 2019 and seven days of December 2025. The usual cost of a day is the cost
+  one minute before four other full hours of that day: <<book_usual_cost_2019_01_30|.1f>>,
+  <<book_usual_cost_2019_10_30|.1f>> and <<book_usual_cost_2025_12_10|.1f>> basis points on the three Fed days. The windows
+  end twenty minutes after the statement. The press conference of the Chair starts at about 14:30 on these days, so they
+  do not cover it.</p>
+
+  <h3>The book also thins after Treasury auctions</h3>
+  <p>On five of the eight days of December 2025 the Treasury sold a note, a bond or TIPS, and the bids closed at 13:00. In
+  three Treasury ETFs the size then fell to <<auction_size_low|.0f>> to <<auction_size_high|.0f>> percent of its usual
+  level at the four note and bond auctions, and to <<auction_size_tips|.0f>> percent at the TIPS auction. The low came
+  <<auction_low_from_second|d>> to <<auction_low_to_second|d>> seconds after the close. A trade of one million dollars
+  cost <<auction_cost_before|.1f>> basis points before the close. Its cost rose to <<auction_cost_3_year|.1f>>,
+  <<auction_cost_10_year|.1f>>, <<auction_cost_30_year|.1f>> and <<auction_cost_20_year|.1f>> basis points at the note and
+  bond auctions, and to <<auction_cost_5_year|.1f>> at the TIPS auction. On the three days without an auction the size
+  stayed at <<auction_size_without_low|.0f>> percent or more, and the cost at <<auction_cost_without_high|.1f>> or less.
+  The event list above has all five auctions.</p>
+  <p>Of <<book_windows|d>> windows after a full hour on these days, the six with the least size are the Fed statement and
+  the five auctions. I found the auctions by looking at the data. So this part is a description and no test. The Treasury
+  announces the result of an auction a few minutes after the close, and the low of the book falls into these minutes.
+  That the book waits for the result is my inference. The feed does not say why orders leave.</p>
+
+  <h3>Limits</h3>
+  <p>Three Fed days and five auctions are a case study. Nasdaq is one exchange among many, and the same trade costs less
+  in all markets together. These days do not say whether it pays to keep quotes in the book at the release. A trade
+  that is held for a month need not trade at the release: ten minutes later the same trade costs
+  <<book_cost_10_min_after_times_low|.1f>> to <<book_cost_10_min_after_times_high|.1f>> times the usual amount. So this
+  check matters for fast trades. That depth falls and spreads widen around scheduled news is known from earlier work.
+  The report names the sources.</p>
+</div>
+</section>
+
+<style>
+.madeup { font: 600 0.84rem/1.35 var(--sans); color: var(--you-ink); background: #FDEEE4; border-radius: 4px; padding: 8px 10px; }
+.engine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 18px; margin-top: 14px; }
+.engine-grid > div { min-width: 0; }
+.ladder { font: 0.86rem/1 var(--mono); font-variant-numeric: tabular-nums; margin-top: 10px; }
+.ladder .level { display: grid; grid-template-columns: 4.6rem 1fr 3.6rem 2.2rem; gap: 8px; align-items: center; height: 1.55rem; }
+.ladder .level span { text-align: right; white-space: nowrap; }
+.ladder .bar { height: 0.8rem; border-radius: 0 3px 3px 0; min-width: 2px; }
+.ladder .ask .bar { background: var(--you); }
+.ladder .bid .bar { background: var(--data); }
+.ladder .head { color: var(--ink-2); font: 0.76rem/1 var(--sans); height: 1.3rem; }
+.ladder .gap { height: 1.3rem; display: flex; align-items: center; color: var(--ink-2); font: 0.78rem/1 var(--sans);
+  border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); margin: 3px 0; }
+.ladder .changed { background: #FFF4D6; }
+.log { font: 0.8rem/1.5 var(--mono); color: var(--ink-2); margin-top: 10px; min-height: 7.6em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log div:first-child { color: var(--ink); font-weight: 600; }
+.speed { font: 600 2.3rem/1.05 var(--sans); font-variant-numeric: tabular-nums; color: var(--deep); margin-top: 12px; }
+.speed small { display: block; font: 0.9rem/1.4 var(--sans); color: var(--ink-2); margin-top: 4px; }
+.checks { font: 0.84rem/1.6 var(--mono); margin-top: 10px; }
+.checks .ok { color: #006C10; font-weight: 700; }
+.checks .bad { color: #B3261E; font-weight: 700; }
+progress { width: 100%; height: 8px; margin-top: 12px; accent-color: var(--data); }
+.timing { table-layout: fixed; }
+.timing th:first-child { width: 50%; }
+.timing th:nth-child(2) { width: 20%; }
+.timing td { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .timing, .days { font-size: 0.8rem; } .timing th, .timing td, .days th, .days td { padding: 0.35rem 0.3rem; } }
+.checked li { margin-top: 0.5rem; }
+.checked { padding-left: 1.2rem; margin: 0.6rem 0 0; }
+</style>
+<section id="engine">
+<div class="wrap">
+  <div class="eyebrow">3. The engine</div>
+  <h2>The C++ engine that rebuilt these books runs in this page</h2>
+  <p>The engine is written in C++17 and runs on one thread. It takes every message of a day and keeps the book of every
+  symbol: <<engine_messages_millions|.0f>> million messages of 30 October 2019 in about <<engine_seconds_about|.0f>>
+  seconds. Two runs took <<engine_seconds_first_run|.1f>> and <<engine_seconds_second_run|.1f>> seconds, and one beside
+  another job <<engine_seconds_beside_another_job|.1f>>. With the containers of the standard library the same day takes
+  <<engine_seconds_plain|.1f>> seconds.</p>
+  <p>Below, the same source runs in your browser, built for WebAssembly. The made-up feed keeps far fewer orders alive
+  than a real day, so its speed says nothing about a real day.</p>
+
+  <div class="panel" id="engine-panel">
+    <div class="madeup">Made-up orders. Every symbol, order and trade below is invented by a small generator in this
+    page. No market data is in this page.</div>
+    <div class="engine-grid">
+      <div>
+        <h3 style="margin-top:0">Message by message</h3>
+        <div class="row" style="margin-top:10px">
+          <button id="engine-step">Next message</button>
+          <button class="quiet" id="engine-play" aria-pressed="false">Play</button>
+        </div>
+        <div class="ladder" id="engine-ladder" aria-label="Price levels of the made-up symbol"></div>
+        <div class="log" id="engine-log" aria-live="off"></div>
+      </div>
+      <div>
+        <h3 style="margin-top:0">At full speed</h3>
+        <div class="row" style="margin-top:10px"><button id="engine-run">Run 2 million messages</button></div>
+        <progress id="engine-progress" max="1" value="0" hidden></progress>
+        <div class="speed" id="engine-speed">&nbsp;</div>
+        <div class="small" id="engine-speed-note">Only the time inside the engine is counted. Making the feed takes
+        longer than reading it.</div>
+        <div class="checks" id="engine-checks"></div>
+      </div>
+    </div>
+    <p class="small" id="engine-status" aria-live="polite"></p>
+  </div>
+
+  <h3>Where the time goes</h3>
+  <div class="panel scroll">
+    <table class="timing">
+      <thead><tr><th>Version of the native build</th><th>Seconds</th><th>Million messages a second</th></tr></thead>
+      <tbody id="engine-timing"></tbody>
+    </table>
+  </div>
+  <p class="small">One full day, 30 October 2019, <<engine_messages_millions|.0f>> million messages, on a cloud machine
+  with two cores at <<engine_machine_ghz|.1f>> GHz, one thread. A download ran on the same machine during these runs, so
+  each number is rough.</p>
+
+  <h3>How it was checked</h3>
+  <ul class="checked">
+    <li>A second program in Python, slow and plain, shares no code with the engine. On five full days and
+    <<engine_reference_symbols|d>> symbols it gives the same <<engine_reference_quote_rows_millions|.1f>> million quote rows
+    and <<engine_reference_executions_millions|.1f>> million executions, row by row.</li>
+    <li>That comparison can fail. With one size changed by one share, or one message taken out, it names the symbol.</li>
+    <li>The engine counts every break of ten rules of a correct book, for all symbols. On the two full days of 2019 no
+    rule breaks. On the eight days of December 2025 one rule, on crossed books, counts
+    <<engine_crossed_2025_low|,d>> to <<engine_crossed_2025_high|,d>> messages a day. These cases are not sorted yet.
+    None of them is in one of the <<engine_reference_symbols|d>> symbols of the study.</li>
+    <li>The browser build and the native build write the same output files for a made-up feed of one million
+    messages, byte for byte. The test is in the repository, and a workflow runs it on Linux and on macOS at every
+    push.</li>
+  </ul>
+</div>
+</section>
+
+<style>
+footer { margin-top: 3.2rem; padding: 1.8rem 0 3.5rem; border-top: 1px solid var(--rule); }
+</style>
+<footer>
+<div class="wrap small">
+  <p>Mehmet Tugsuz. The statements are those of the Federal Open Market Committee. The yields are the zero-coupon yields
+  of the Federal Reserve Board staff. From the Nasdaq files this page shows only computed, relative numbers: percent,
+  basis points and counts, as medians over groups of funds.</p>
+  <p><a href="report.pdf">Report (PDF)</a> &nbsp; <a href="https://github.com/tugsuz/too-good-to-trade">Code and data on GitHub</a></p>
+</div>
+</footer>
+
+<!--PAGE_DATA-->
+<!--PAGE_SCRIPTS-->
+</body>
+</html>
