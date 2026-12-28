@@ -20,6 +20,8 @@ With the release date alone and no text, the model is right as often as with the
 
 The rules, the scripts, the texts and every answer are in [`forecast/`](forecast/). On the page: [guess a meeting yourself](https://tugsuz.github.io/too-good-to-trade/#forecast).
 
+The same check for other texts and other models is a tool of its own: [backtest-memory-audit](https://github.com/tugsuz/backtest-memory-audit). It has a fixed verdict rule and measured error rates.
+
 ## 2. The book is thin when the statement comes out
 
 ![Size at the best bid and ask of ten large ETFs on Nasdaq around the Fed statement of 10 December 2025, against the range of eight other days. The size falls before 14:00 and comes back slowly.](docs/book.gif)
