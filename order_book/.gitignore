@@ -1,0 +1,24 @@
+# Compiled programs
+build/
+
+# Market data and files that hold rows of it. They never go into the repository.
+data/
+out/
+*.gz
+*.itch
+*.bin
+*.snapshots.csv
+__pycache__/
+
+# Reports of single days and tables with one row for each symbol. They name prices and sizes.
+results/report_*
+results/summary_*
+results/check_reference_*
+results/paths_10s*
+results/*_path.csv
+results/negative_controls.txt
+results/crossed_books_*
+
+# Working notes and pictures of single days
+results/*.md
+results/*.png
