@@ -1,0 +1,74 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  engine:
+    name: engine on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the engine and run the unit tests
+        run: make -C order_book all test
+      - name: The browser build and the normal build write the same files
+        run: make -C order_book same-output
+
+  browser-build:
+    name: build the engine for the browser again
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ziglang==0.17.1
+      - name: Build engine.wasm from the source and compare its output with the normal build
+        run: |
+          make -C order_book all
+          make -C order_book -B browser
+          make -C order_book same-output
+          git status --short order_book/browser
+
+  tables:
+    name: tables and numbers again
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # The versions that wrote the saved tables. The intervals and the shuffles use random draws,
+      # and another version of numpy may draw them in another order.
+      - run: pip install numpy==2.5.3 pandas==3.0.5
+      - name: The scripts of the forecast with made-up answers
+        run: |
+          python3 forecast/ask.py --selftest
+          python3 forecast/score.py --selftest
+      - name: The tables of the forecast from the saved answers
+        run: |
+          cp forecast/results.csv forecast/checks.csv /tmp/
+          python3 forecast/score.py
+          python3 forecast/checks.py
+          python3 - <<'PY'
+          import pandas as pd
+          for name in ("results.csv", "checks.csv"):
+              old, new = pd.read_csv("/tmp/" + name), pd.read_csv("forecast/" + name)
+              assert list(old.columns) == list(new.columns) and len(old) == len(new), name
+              for column in old.columns:
+                  if old[column].dtype.kind in "fi":
+                      assert ((old[column] - new[column]).abs().fillna(0) < 1e-6).all(), (name, column)
+                  else:
+                      assert (old[column].fillna("") == new[column].fillna("")).all(), (name, column)
+              print(name, "is the same as the saved table")
+          PY
+      - name: The numbers of the report from the result files
+        run: |
+          python3 report/collect_numbers.py
+          git diff --exit-code -- report/numbers.json
