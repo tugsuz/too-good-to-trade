@@ -1,0 +1,9 @@
+# Built files
+__pycache__/
+report/build/
+order_book/build/
+
+# Market data, and tables with one row for each symbol. They never go into the repository.
+private/
+*.gz
+*.itch

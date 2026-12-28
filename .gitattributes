@@ -1,0 +1,6 @@
+*.wasm binary
+*.pdf binary
+*.png binary
+*.gif binary
+docs/index.html linguist-generated=true
+forecast/texts.md linguist-documentation=true
