@@ -41,7 +41,7 @@ The engine, the scripts and the tables are in [`order_book/`](order_book/). On t
 The engine that rebuilt these books is written in C++17 with the standard library alone. On one thread it reads the <<engine_messages_millions|.0f>> million messages of one day in about <<engine_seconds_about|.0f>> seconds and keeps the book of every symbol.
 
 - A slow book in Python that shares no code with it gives the same output for <<engine_reference_symbols|d>> symbols on five full days, row by row.
-- The unit tests run under the address and undefined-behaviour checkers of the compiler.
+- The unit tests run under the address and undefined-behaviour checkers of the compiler. On macOS only the second one is used.
 - The same source runs in the page, built for WebAssembly, on made-up orders. That build and the normal build write the same files, byte for byte.
 
 [`order_book/`](order_book/) stands alone: `make test` builds and tests it. On the page: [run the engine](https://tugsuz.github.io/too-good-to-trade/#engine).

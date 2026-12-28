@@ -4,7 +4,7 @@ This folder is one half of [Too good to trade](../README.md). It stands alone: a
 
 ```
 make            # builds build/itch_engine and build/itch_engine_simple
-make test       # unit tests, with the address and undefined-behaviour checkers of the compiler
+make test       # unit tests, with the checkers of the compiler
 ```
 
 The engine needs a C++17 compiler and nothing else. The Python scripts need Python 3 with numpy.
@@ -55,7 +55,7 @@ The layouts are at the top of `src/engine.hpp`, and `python/streams.py` reads th
 
 ## Checks
 
-**Unit tests.** `make test` compares the order store with `std::unordered_map` and the book with `std::map` over random steps. A short made-up day checks every output file against rows that are written out in the test, once more with an order store of four slots that has to grow. A second short day checks a trading pause that ends with an auction. A third breaks every rule that a message can break, so that each counter is seen to count. The tenth counter says that the order store and the book disagree, and no message can cause that. The input reader is tested on a file and on a pipe, on input that is cut in the middle, and on a read that fails. On Linux a full disk is tested too. The tests run with both versions of the containers, under the address and undefined-behaviour checkers of the compiler.
+**Unit tests.** `make test` compares the order store with `std::unordered_map` and the book with `std::map` over random steps. A short made-up day checks every output file against rows that are written out in the test, once more with an order store of four slots that has to grow. A second short day checks a trading pause that ends with an auction. A third breaks every rule that a message can break, so that each counter is seen to count. The tenth counter says that the order store and the book disagree, and no message can cause that. The input reader is tested on a file and on a pipe, on input that is cut in the middle, and on a read that fails. On Linux a full disk is tested too. The tests run with both versions of the containers, under the address and undefined-behaviour checkers of the compiler. On macOS they run under the second one only, because a program with the address checker can hang there before it starts (the Makefile has the link).
 
 **An independent reference.** `python/slow_reference.py` rebuilds the book of 13 symbols in plain Python. It shares no code with the engine. On five whole days the two were compared row by row: every quote row, every execution, every message time in the trace window, the counts of every second and 35 snapshots of the book for each symbol. All of it is the same ([`results/reference_checks.csv`](results/reference_checks.csv)).
 

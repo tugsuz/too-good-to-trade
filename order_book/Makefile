@@ -1,7 +1,7 @@
 # Builds the engine in two versions, and the tests.
 #
 #   make            both versions of the engine
-#   make test       unit tests, with the address and undefined-behaviour checkers of the compiler
+#   make test       unit tests, with the checkers of the compiler (see SANITIZE below)
 #   make timing     the versions of the timing table: each one changes a single thing
 #   make build/filter_itch   the small filter for the check against the Python reference
 #   make NATIVE=1   use all instructions of this machine (for timing on one machine)
@@ -13,7 +13,16 @@ CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra -Wpedantic
 ifdef NATIVE
 CXXFLAGS += -march=native
 endif
-CHECKED = -O1 -g -std=c++17 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-sanitize-recover=undefined
+
+# The checkers of the compiler: address and undefined behaviour. From macOS 26 on, a program with the address checker
+# of Apple's compiler can hang before main() (github.com/llvm/llvm-project/issues/200447). So on macOS the tests run
+# with the second one only. With a newer compiler: make test SANITIZE=address,undefined
+ifeq ($(shell uname -s),Darwin)
+SANITIZE ?= undefined
+else
+SANITIZE ?= address,undefined
+endif
+CHECKED = -O1 -g -std=c++17 -Wall -Wextra -Wpedantic -fsanitize=$(SANITIZE) -fno-sanitize-recover=undefined
 
 HEADERS = $(wildcard src/*.hpp src/simple/*.hpp)
 
@@ -47,15 +56,15 @@ build/itch_engine_simple_store: src/main.cpp $(HEADERS)
 timing: all build/itch_engine_no_prefetch build/itch_engine_simple_book build/itch_engine_simple_store
 
 # The engine with the checkers of the compiler switched on. Slow, for tests on a small file.
-build/itch_engine_checked: src/main.cpp $(HEADERS)
+build/itch_engine_checked: src/main.cpp $(HEADERS) Makefile
 	@mkdir -p build
 	$(CXX) $(CHECKED) -o $@ src/main.cpp
 
-build/test_units: tests/test_units.cpp $(HEADERS)
+build/test_units: tests/test_units.cpp $(HEADERS) Makefile
 	@mkdir -p build
 	$(CXX) $(CHECKED) -o $@ tests/test_units.cpp
 
-build/test_units_simple: tests/test_units.cpp $(HEADERS)
+build/test_units_simple: tests/test_units.cpp $(HEADERS) Makefile
 	@mkdir -p build
 	$(CXX) $(CHECKED) -DSIMPLE_CONTAINERS -o $@ tests/test_units.cpp
 
