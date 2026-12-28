@@ -1,0 +1,73 @@
+More checks on the saved answers. 201 statements, the 20 pilot statements are left out. All exploratory.
+Seed 20261227, 10000 redraws of the statements for each interval.
+
+1. How often is the direction right? Balanced, with a 90 percent interval, and how sure the model says it is
+           what the model sees         right      interval   sure
+   opus    text and date               94.2%   [91%, 97%]    80%
+   opus    only the date               93.9%   [91%, 97%]    83%
+   opus    text without the date       92.6%   [89%, 96%]    80%
+   opus    hidden text                 89.0%   [85%, 93%]    77%
+   opus    told to forget              82.9%   [78%, 87%]    58%
+   opus    card                        73.2%   [68%, 78%]    63%
+   haiku   text and date               71.9%   [67%, 77%]    66%
+   haiku   only the date               72.6%   [67%, 78%]    65%
+   haiku   text without the date       63.8%   [58%, 70%]    65%
+   haiku   hidden text                 47.6%   [42%, 54%]    60%
+   haiku   told to forget              64.4%   [59%, 70%]    62%
+   haiku   card                        48.3%   [42%, 54%]    61%
+
+2. Rules that use no model and nothing from the future
+   rule                                            right      interval
+   always lower                                    50.0%   [50%, 50%]
+   raise: higher, cut: lower, hold: no trade       52.9%   [50%, 56%]
+   direction of the last rate change               50.5%   [45%, 56%]
+   trend of the last 5 days                        49.9%   [44%, 56%]
+   trend of the last 21 days                       48.8%   [43%, 55%]
+   trend of the last 63 days                       48.4%   [42%, 54%]
+   against the last 21 days                        51.2%   [45%, 57%]
+   2-year yield above the 1-year yield: higher     56.6%   [51%, 62%]
+   The best of these 8 rules: 2-year yield above the 1-year yield: higher, 56.6%.
+
+3. The hidden text, by what the large model still knows about it
+   Texts that passed the check of the small model: 201 of 201.
+   The large model finds the meeting (within 21 days) for 185 of them. The exact day: 185. The right year: 197.
+   Share of right answers, and the gap between the usual backtest and the hidden text, in points
+                                      texts  usual  hidden   gap   interval  date alone
+   all                                  201    94%     89%     5   [2, 8]         94%
+   the large model finds the meeting    185    94%     91%     3   [1, 5]         94%
+   it does not find the meeting          16    94%     62%    31   [6, 56]        100%
+   Its guess is the exact day of a scheduled meeting for 201 of the 201 texts. Where it does not find the meeting, it names the meeting before or after for 9 texts
+   (42 to 50 days away). The other 7 guesses are 84 to 275 days away.
+   The loop needed one round for 119 texts and 19 rounds at most. The decision can still be read in 200 of the 201 hidden texts.
+   A hidden text is on average 84% as long as the statement, and 0.2% of its runs of five words are in the statement.
+
+4. Does the text add anything to the date? (large model)
+   Text and date gives another direction than the date alone in 6 of 201 statements.
+   There the text and date is right in 3 and the date alone in 3.
+
+5. The last three guesses of the small model for each hidden text
+   603 guesses for 201 texts. Within 21 days of the meeting: 0. This is the rule that ends the loop.
+   Median distance from the true date: 0.9 years. The right year: 34% of the guesses.
+   The right year in 203 of the 603 guesses, and at least once for 96 of the 201 texts.
+
+6. Told to forget: what changes? (large model)
+   Mean distance of the answer from 50: 30 points with text and date, 8 when told to forget.
+   Rank correlation of the two sets of answers: 0.81. Same side of 50: 87%.
+
+7. Answers of 70 or more, or 30 or less (the model sounds sure): how many, and how many of them are right
+   opus    text and date                76% of the answers, 100% of them right
+   opus    only the date                81% of the answers, 100% of them right
+   opus    hidden text                  69% of the answers, 100% of them right
+   haiku   text and date                32% of the answers, 91% of them right
+   haiku   only the date                27% of the answers, 89% of them right
+   haiku   hidden text                   2% of the answers, 40% of them right
+
+8. Cost, in US dollars
+   All calls of the pilot and the full run: 31.07.
+   The run with the date alone, 201 questions to the large model: 0.88.
+
+9. The answers of the large model that are wrong, by the size of the yield move
+   what the model sees         wrong   largest move it got wrong   moves of 5 bp or more  right there
+   text and date                  12                      4.6 bp                     140          140
+   only the date                  12                      9.1 bp                     140          139
+   hidden text                    22                     16.1 bp                     140          135

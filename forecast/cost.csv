@@ -1,0 +1,23 @@
+stage,model,calls,dollars
+card,claude-sonnet-5-6,201,0.818342
+decision_neutered,claude-haiku-5-5,210,0.012463
+guess_final,claude-opus-5-6,221,3.037920
+guess_small,claude-haiku-5-5,1023,0.672140
+mask,claude-sonnet-5-6,440,5.057476
+month_card,claude-haiku-5-5,221,0.029938
+month_card,claude-opus-5-6,221,2.016908
+month_date,claude-haiku-5-5,221,0.044617
+month_date,claude-opus-5-6,261,1.179364
+month_full,claude-haiku-5-5,221,0.059641
+month_full,claude-opus-5-6,261,1.667660
+month_neutered,claude-haiku-5-5,221,0.052233
+month_neutered,claude-opus-5-6,261,2.424404
+month_no_date,claude-haiku-5-5,221,0.068705
+month_no_date,claude-opus-5-6,221,1.476988
+month_strong,claude-haiku-5-5,20,0.003783
+month_strong,claude-opus-5-6,20,0.212116
+month_told,claude-haiku-5-5,221,0.063646
+month_told,claude-opus-5-6,221,1.053476
+rewrite,claude-sonnet-5-6,440,2.859848
+two other questions of the same run (not in this repository),claude-opus-5-6,1717,8.253524
+of which: month_date for the 201 statements of the test,claude-opus-5-6,201,0.877564
