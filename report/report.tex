@@ -1,0 +1,369 @@
+% The text of the report. A number of a result is written between double angle brackets, as a key and a format.
+% build_report.py fills it in from numbers.json, which collect_numbers.py makes from the result files.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.9]{helvet}
+\usepackage[letterpaper,left=0.88in,right=0.88in,top=0.6in,bottom=0.65in]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[hidelinks,pdftitle={Too good to trade},pdfauthor={Mehmet Tugsuz}]{hyperref}
+% The same text gives the same file, byte for byte: no date and no random number in the PDF.
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=-1
+
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{blue}{HTML}{0E3D7E}
+\definecolor{grey}{HTML}{5F6368}
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.42em}
+\titleformat{\section}{\sffamily\bfseries\Large\color{blue}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.1em}{0.2em}
+\titleformat{\subsection}{\sffamily\bfseries\normalsize\color{blue}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{0.65em}{0.1em}
+\setlist{leftmargin=1.2em,itemsep=0.1em,topsep=0.12em,parsep=0pt}
+\newcommand{\note}[1]{{\footnotesize\color{grey}#1\par}}
+\newcommand{\cell}[3]{#1 [#2, #3]}
+\renewcommand{\arraystretch}{1.08}
+\pagestyle{plain}
+
+\begin{document}
+
+{\sffamily\bfseries\Huge\color{blue} Too good to trade\par}
+\vspace{0.3em}
+{\sffamily\large What a backtest on Fed statements hides: the model's memory and a thin order book\par}
+\vspace{0.3em}
+{\sffamily\small\color{grey} Mehmet Tugsuz \ $\cdot$ \ December 2026 \ $\cdot$ \ Demo and code:
+\href{https://tugsuz.github.io/too-good-to-trade/}{tugsuz.github.io/too-good-to-trade}\par}
+\vspace{0.45em}
+
+A large language model read <<forecast_statements|.0f>> statements of the Federal Reserve from
+<<forecast_first_year|d>> to <<forecast_last_year|d>>. After each one it said whether the 2-year Treasury yield would be
+higher <<forecast_trading_days|d>> trading days later. It was right in <<forecast_right_opus_full|.0f>> percent of the
+cases. Such a backtest looks very good. This note makes two separate checks. The first asks what the model already
+knew. The second uses other data, ETFs on Nasdaq in seconds, and asks what the order book holds when a statement comes out.
+
+\vspace{0.1em}
+\begin{minipage}[t]{0.485\textwidth}
+\subsection{1. The <<forecast_right_opus_full|.0f>> percent is memory}
+\includegraphics[width=\linewidth]{figures/forecast.png}
+\note{<<forecast_statements|.0f>> statements. Large model: Claude Opus 5.6. Small model: Claude Haiku 5.5. Dots: share
+of right answers, balanced over rises and falls. Lines: 90 percent intervals.}
+\vspace{0.25em}
+With the release date alone and no text, the model is right in <<forecast_right_opus_date|.0f>> percent as well. The
+best of <<forecast_rules_tried|.0f>> simple rules gets <<forecast_rule_best|.0f>>. I then hid every statement with the
+method of Engelberg, Manela, Mullins and Vulicevic. Names, dates and numbers are masked, and the text is rewritten
+until a small model has missed the meeting three times in a row. With these texts the small model falls from
+<<forecast_right_haiku_full|.0f>> percent to <<forecast_right_haiku_neutered|.0f>>. The large model still named the
+exact meeting day of <<forecast_exact_day|.0f>> of the <<forecast_statements|.0f>> hidden texts, and with them it was
+right in <<forecast_right_opus_neutered|.0f>> percent of all cases.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\subsection{2. The book is thin when the statement comes out}
+\includegraphics[width=\linewidth]{figures/order_book.png}
+\note{Nasdaq book alone, median of ten large ETFs, 10-second steps. Size: shares at the best bid and ask, against
+their level from 30 to 5 minutes before 14:00.}
+\vspace{0.25em}
+With an engine in C++ I rebuilt the Nasdaq order book from the public message files of the exchange. They hold
+three Fed days. In the last ten seconds before the statement, ten large ETFs show
+<<book_size_last_10s_2019_01_30|.0f>>, <<book_size_last_10s_2019_10_30|.0f>> and <<book_size_last_10s_2025_12_10|.0f>>
+percent of their usual size at the best bid and ask. One second before it, a trade of one million dollars costs
+<<book_cost_1_s_before_times_2019_01_30|.1f>>, <<book_cost_1_s_before_times_2019_10_30|.1f>> and
+<<book_cost_1_s_before_times_2025_12_10|.1f>> times the usual amount (<<book_cost_1_s_before_2019_01_30|.1f>>,
+<<book_cost_1_s_before_2019_10_30|.1f>> and <<book_cost_1_s_before_2025_12_10|.1f>> basis points). Ten minutes after it,
+the size stands at
+<<book_size_10_min_after_2019_01_30|.0f>>, <<book_size_10_min_after_2019_10_30|.0f>> and
+<<book_size_10_min_after_2025_12_10|.0f>> percent.
+\end{minipage}
+
+\subsection{Limits}
+\begin{itemize}
+\item The first check tests a backtest. It says nothing about a forecast for the next meeting.
+\item The two checks do not add up to one profit number. The first matters for every backtest of a language model, the
+second for a trade in the minute of the release. A trade that is held for a month need not trade then: ten minutes
+later it costs <<book_cost_10_min_after_times_low|.1f>> to <<book_cost_10_min_after_times_high|.1f>> times the usual amount.
+\item Three Fed days on one exchange are a case study. Parts of both results are known from earlier work.
+\end{itemize}
+
+\subsection{What a desk can do with it}
+\begin{itemize}
+\item Run the backtest once more with the date alone. Here this cost <<forecast_cost_date_alone_cents|.0f>> cents.
+\item Check hidden texts with the model that reads them. Here the smaller checker failed on all by design, and the
+larger reader dated <<forecast_exact_day|.0f>> of <<forecast_statements|.0f>>.
+\item Take the cost of a trade at the release from the book of that second: <<book_cost_1_s_before_times_low|.0f>> to
+<<book_cost_1_s_before_times_high|.0f>> times the usual cost here.
+\end{itemize}
+
+\newpage
+\section{The forecast}
+
+\subsection{The test}
+The sample has <<forecast_all_statements|d>> scheduled statements of the Federal Open Market Committee.
+<<forecast_pilot_statements|d>> of them were used to write the prompts and are left out. The test uses the other
+<<forecast_statements|.0f>>. After <<forecast_yield_higher|.0f>> of them the 2-year yield was higher
+<<forecast_trading_days|d>> trading days later, after <<forecast_yield_lower|.0f>> it was lower. The yield is the
+zero-coupon yield that the staff of the Federal Reserve Board publishes for every day.
+
+The question, the six versions of the input and the one test of significance were fixed before any answer was compared
+with the market. The protocol is in the repository as it was frozen. All calls to the models cost
+<<forecast_cost_total|.0f>> dollars. The large model is Claude Opus 5.6 and the small one Claude Haiku 5.5. A third model,
+Claude Sonnet 5.6, masked and rewrote the texts. The vendor gives October 2026 and June 2026 as the end of the reliable
+knowledge of the large and the small model [8]. The day on which the trade is closed lies inside that time for all
+<<forecast_outcome_before_large_model|d>> meetings in the case of the large model, the last on
+<<forecast_last_outcome_day_of_its_month|d>> October 2026, and for <<forecast_outcome_before_small_model|d>> in the case
+of the small one. So the test has no meeting that the large model cannot know.
+
+\vspace{0.3em}
+{\small
+\begin{tabularx}{\textwidth}{@{}Xrr@{}}
+\toprule
+What the model saw & Large model & Small model \\
+\midrule
+Text and date, the usual backtest & \cell{<<forecast_right_opus_full|.0f>>}{<<forecast_right_opus_full_low|.0f>>}{<<forecast_right_opus_full_high|.0f>>} & \cell{<<forecast_right_haiku_full|.0f>>}{<<forecast_right_haiku_full_low|.0f>>}{<<forecast_right_haiku_full_high|.0f>>} \\
+Only the date, no text & \cell{<<forecast_right_opus_date|.0f>>}{<<forecast_right_opus_date_low|.0f>>}{<<forecast_right_opus_date_high|.0f>>} & \cell{<<forecast_right_haiku_date|.0f>>}{<<forecast_right_haiku_date_low|.0f>>}{<<forecast_right_haiku_date_high|.0f>>} \\
+Text without the date & \cell{<<forecast_right_opus_no_date|.0f>>}{<<forecast_right_opus_no_date_low|.0f>>}{<<forecast_right_opus_no_date_high|.0f>>} & \cell{<<forecast_right_haiku_no_date|.0f>>}{<<forecast_right_haiku_no_date_low|.0f>>}{<<forecast_right_haiku_no_date_high|.0f>>} \\
+Hidden text & \cell{<<forecast_right_opus_neutered|.0f>>}{<<forecast_right_opus_neutered_low|.0f>>}{<<forecast_right_opus_neutered_high|.0f>>} & \cell{<<forecast_right_haiku_neutered|.0f>>}{<<forecast_right_haiku_neutered_low|.0f>>}{<<forecast_right_haiku_neutered_high|.0f>>} \\
+Text and date, told to forget the future & \cell{<<forecast_right_opus_told|.0f>>}{<<forecast_right_opus_told_low|.0f>>}{<<forecast_right_opus_told_high|.0f>>} & \cell{<<forecast_right_haiku_told|.0f>>}{<<forecast_right_haiku_told_low|.0f>>}{<<forecast_right_haiku_told_high|.0f>>} \\
+Card with twelve fixed answers, no sentence & \cell{<<forecast_right_opus_card|.0f>>}{<<forecast_right_opus_card_low|.0f>>}{<<forecast_right_opus_card_high|.0f>>} & \cell{<<forecast_right_haiku_card|.0f>>}{<<forecast_right_haiku_card_low|.0f>>}{<<forecast_right_haiku_card_high|.0f>>} \\
+\midrule
+Best of <<forecast_rules_tried|.0f>> rules without a model: 2-year yield above the 1-year yield means higher & \multicolumn{2}{r}{\cell{<<forecast_rule_best|.0f>>}{<<forecast_rule_slope_low|.0f>>}{<<forecast_rule_slope_high|.0f>>}} \\
+\bottomrule
+\end{tabularx}}
+\note{Right direction in percent, as the mean of the hit rate on rises and the hit rate on falls. Always saying the
+same gives 50. In brackets: 90 percent interval from redrawing the statements.}
+
+\subsection{What the numbers say}
+\textbf{The date is enough.} Both models do as well with the date alone as with the text and the date. The usual
+backtest is wrong <<forecast_wrong_opus_full|.0f>> times, and never when the yield moved by
+<<forecast_large_move_bp|.0f>> basis points or more: it is right in all <<forecast_right_large_moves_opus_full|.0f>> such
+cases. This is a look after the run and no test of the protocol.
+
+\textbf{Hidden texts take the forecast away from the model that checked.} The loop rewrote each text until the small
+model had missed the meeting by more than <<forecast_guess_window_days|d>> days three times in a row. The decision
+can still be read in <<forecast_decision_read|.0f>> of the <<forecast_statements|.0f>> hidden texts. With them the small
+model falls to <<forecast_right_haiku_neutered|.0f>> percent. With the card it stands at
+<<forecast_right_haiku_card|.0f>> too, so the fall can be lost memory or lost content. The rule of the loop is narrow:
+among its <<forecast_small_guesses|.0f>> last guesses the small model named the right year
+<<forecast_small_right_year_guesses|.0f>> times, for <<forecast_small_right_year_texts|.0f>> of the texts.
+
+\textbf{They do not take it away from a stronger reader.} The large model guessed the date of each hidden text once.
+Every guess is the exact day of a scheduled meeting: the right one for <<forecast_exact_day|.0f>> texts, the meeting
+before or after for <<forecast_not_found_next_meeting|.0f>>, and a meeting further away for
+<<forecast_not_found_further|.0f>>. The protocol names one test: is the large model, with hidden text, right more often
+than a reader who takes only the decision from it? When the yield moves are dealt out again among statements with the
+same decision, the model is right in <<forecast_shuffled_mean|.0f>> percent on average.
+<<forecast_shuffles_as_good|d>> of <<forecast_shuffles|,d>> such shuffles reach its
+<<forecast_right_opus_neutered|.0f>> percent. The shuffle alone cannot tell reading from memory, as the protocol says.
+What points to memory is that the date alone, with no text, gives <<forecast_right_opus_date|.0f>> percent. With the
+<<forecast_not_found|.0f>> texts whose meeting it missed, the large model was right in
+<<forecast_hidden_right_count_not_found|.0f>>. That is too few for a conclusion.
+
+\textbf{The card still gives <<forecast_right_opus_card|.0f>> percent.} It holds twelve fixed answers and no sentence.
+I did not ask the large model to date the cards, so I cannot say how much of this is reading and how much is memory.
+
+\textbf{An order to forget lowers the confidence more than the hit rate.} Told to use only what was known on the release day,
+the large model is right in <<forecast_right_opus_told|.0f>> percent and says that it is
+<<forecast_sure_opus_told|.0f>> percent sure. With text and date it says <<forecast_sure_opus_full|.0f>>, and it is right in <<forecast_right_opus_full|.0f>>.
+
+\subsection{What is known, and what this adds}
+Three parts are known. From the date alone, with no article, two models name the 20-day direction of a bond yield in
+about 90 percent of the cases, and masking the dates in a text does not stop a model from dating it [4]. An
+instruction to act as if knowledge ended earlier fails [2, 3]. What this note adds is a number for the 2-year yield with
+rules that were fixed first, and a test of the remedy with a stronger reader. The paper behind the remedy checks its
+hidden texts with the small model that wrote them and with two other small models [1]. Here one model writes, a small
+one checks, and the model that would trade reads. A reader that cannot know the outcome still beats a coin from the date
+alone [5]. So the line to beat stands at <<forecast_rule_best|.0f>> percent and not at 50.
+
+\section{The trade}
+
+\subsection{The data and the measures}
+Nasdaq keeps full days of its order feed in a public folder of sample files [9]. Three of these days have a scheduled
+Fed statement: 30 January 2019, 30 October 2019 and 10 December 2025. They are the only Fed days in the folder (list
+read on 27 December 2026). Eight other days serve as comparison: 30 July 2019 and seven days of December 2025.
+
+Size is the number of shares at the best bid and the best ask, in percent of its level from 30 to 5 minutes before the
+hour on the same day. If the book is already thinner than normal in those minutes, the numbers here understate the fall.
+Cost is what a trade of one million dollars pays against the mid price when it takes the orders that stand in the
+Nasdaq book, as the mean of buying and selling. The usual cost of a day is the cost one minute before four other full
+hours of that day: <<book_usual_cost_2019_01_30|.1f>>, <<book_usual_cost_2019_10_30|.1f>> and
+<<book_usual_cost_2025_12_10|.1f>> basis points on the three Fed days. Each number is the median over ten ETFs: QQQ,
+SPY, IWM, TLT, IEF, SHY, HYG, GLD, XLF and KRE.
+
+\vspace{0.3em}
+{\small
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
+\toprule
+ & 30 Jan 2019 & 30 Oct 2019 & 10 Dec 2025 & <<book_other_days|d>> other days \\
+\midrule
+Size in the last ten seconds before 14:00, percent & <<book_size_last_10s_2019_01_30|.0f>> & <<book_size_last_10s_2019_10_30|.0f>> & <<book_size_last_10s_2025_12_10|.0f>> & <<book_other_days_last_10s_low|.0f>> to <<book_other_days_last_10s_high|.0f>> \\
+Size ten minutes after, percent & <<book_size_10_min_after_2019_01_30|.0f>> & <<book_size_10_min_after_2019_10_30|.0f>> & <<book_size_10_min_after_2025_12_10|.0f>> & <<book_other_days_10_min_after_low|.0f>> to <<book_other_days_10_min_after_high|.0f>> \\
+Cost one minute before, times the usual cost & <<book_cost_1_min_before_times_2019_01_30|.1f>> & <<book_cost_1_min_before_times_2019_10_30|.1f>> & <<book_cost_1_min_before_times_2025_12_10|.1f>> & <<book_other_days_cost_1_min_before_low|.1f>> to <<book_other_days_cost_1_min_before_high|.1f>> \\
+Cost one second before & <<book_cost_1_s_before_times_2019_01_30|.1f>> & <<book_cost_1_s_before_times_2019_10_30|.1f>> & <<book_cost_1_s_before_times_2025_12_10|.1f>> & <<book_other_days_cost_1_s_before_low|.1f>> to <<book_other_days_cost_1_s_before_high|.1f>> \\
+The same in basis points & <<book_cost_1_s_before_2019_01_30|.1f>> & <<book_cost_1_s_before_2019_10_30|.1f>> & <<book_cost_1_s_before_2025_12_10|.1f>> & \\
+Highest cost from one minute before to one minute after & <<book_cost_highest_times_2019_01_30|.1f>> & <<book_cost_highest_times_2019_10_30|.1f>> & <<book_cost_highest_times_2025_12_10|.1f>> & <<book_other_days_cost_highest|.1f>> \\
+Cost ten minutes after & <<book_cost_10_min_after_times_2019_01_30|.1f>> & <<book_cost_10_min_after_times_2019_10_30|.1f>> & <<book_cost_10_min_after_times_2025_12_10|.1f>> & <<book_other_days_cost_10_min_after_low|.1f>> to <<book_other_days_cost_10_min_after_high|.1f>> \\
+\bottomrule
+\end{tabularx}}
+
+\subsection{What the three Fed days show}
+Orders leave the book before the statement. On 10 December 2025 the size falls below that of all
+seven other December days <<book_below_all_from_second|d>> seconds before 14:00, and it stays below
+them in each of the <<book_steps_after|d>> steps of the next twenty minutes. The cost climbs through the last minute, from
+<<book_cost_1_min_before_times_low|.1f>> to <<book_cost_1_min_before_times_high|.1f>> times the usual cost to
+<<book_cost_1_s_before_times_low|.1f>> to <<book_cost_1_s_before_times_high|.1f>> times. Twenty minutes after the
+statement the size stands at <<book_size_20_min_after_2019_01_30|.0f>>,
+<<book_size_20_min_after_2019_10_30|.0f>> and <<book_size_20_min_after_2025_12_10|.0f>> percent. The windows end there. The
+press conference of the Chair starts at about 14:30 [10], so they do not cover it.
+
+\begin{figure}[t]
+\begin{minipage}[t]{0.485\textwidth}
+\includegraphics[width=\linewidth]{figures/last_minute.png}
+\note{Cost of one million dollars for every second, against the usual cost of the same day. Median of ten ETFs.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\includegraphics[width=\linewidth]{figures/auctions.png}
+\note{Size at the best bid and ask in TLT, IEF and SHY, 10-second steps, median of the three. December 2025.}
+\end{minipage}
+\end{figure}
+
+\subsection{Treasury auctions}
+In the December days I found a similar picture at 13:00 on five of them. On each of these days the Treasury
+sold a note, a bond or TIPS, and the bids closed at 13:00. In three Treasury ETFs the size fell to
+<<auction_size_low|.0f>> to <<auction_size_high|.0f>> percent of its usual level at the four note
+and bond auctions, and to <<auction_size_tips|.0f>> percent at the TIPS auction. The low came
+<<auction_low_from_second|d>> to <<auction_low_to_second|d>> seconds after the close on all five days. The
+cost of one million dollars rose from <<auction_cost_before|.1f>> basis points to <<auction_cost_3_year|.1f>>,
+<<auction_cost_10_year|.1f>>, <<auction_cost_30_year|.1f>> and <<auction_cost_20_year|.1f>> at the note and bond auctions,
+and to <<auction_cost_5_year|.1f>> at the TIPS auction. On the three days without an auction the size
+stayed at <<auction_size_without_low|.0f>> percent or more and the cost at <<auction_cost_without_high|.1f>> or less. Of
+the <<book_windows|d>> windows after a full hour on these days, the six with the least size in the ten ETFs
+are the Fed statement and the five auctions.
+
+I found the auctions by looking at the data. So this part is a description and no test. The Treasury announces the
+result of an auction a few minutes after the close [6], and the low of the book falls into these minutes. That the book
+waits for the result is my inference. The feed does not say why orders leave.
+
+\subsection{What is known}
+In the Treasury market itself the bid-ask spread widens when a major announcement is released [7], and depth falls just
+before and just after an auction [6]. On a stock exchange, Scholtus, van Dijk and Frijns rebuilt the book of the S\&P 500
+ETF on Nasdaq from the same feed for 2009 to 2011. Around macroeconomic news, depth at the best quotes falls and the
+spread widens from about three minutes before the release [11]. So the direction is known. This note adds the Fed days of
+2019 and 2025 in ten ETFs, the cost of a trade second by second, the auction windows and open code.
+
+\section{The engine and its checks}
+
+\subsection{What it does}
+The engine is written in C++17 with the standard library alone, and it runs on one thread. It reads every message of a
+day and keeps the book of every symbol. For chosen symbols it writes each change of the best bid and ask, each
+execution of a resting order, counts for every second, and the price levels at given times. Two choices carry the
+speed. All live orders sit in one flat hash table, so a cancel or an execution finds its order in one place in memory.
+Each side of a book is a sorted array with the best price at its end.
+
+\vspace{0.3em}
+\vspace{0.3em}
+{\small
+\begin{tabularx}{\textwidth}{@{}Xrr@{}}
+\toprule
+One full day, 30 October 2019, <<engine_messages_millions|.0f>> million messages, one thread & Seconds & Million messages a second \\
+\midrule
+Only reading and counting & <<engine_seconds_counting|.1f>> & <<engine_rate_counting|.1f>> \\
+Both containers from the standard library & <<engine_seconds_plain|.1f>> & <<engine_rate_plain|.1f>> \\
+Both containers of the engine, no loading ahead & <<engine_seconds_no_loading_ahead|.1f>> & <<engine_rate_no_loading_ahead|.1f>> \\
+Both containers of the engine, memory loaded ahead, first run & <<engine_seconds_first_run|.1f>> & <<engine_rate_first_run|.1f>> \\
+The same, second run & <<engine_seconds_second_run|.1f>> & <<engine_rate_second_run|.1f>> \\
+The same, beside another job on the machine & <<engine_seconds_beside_another_job|.1f>> & <<engine_rate_beside_another_job|.1f>> \\
+\bottomrule
+\end{tabularx}}
+\note{A cloud machine with two cores at <<engine_machine_ghz|.1f>> GHz, the file in memory. A download ran on the same machine
+during these runs, so each number is rough. On this day the engine itself used <<engine_memory_mb|d>> MB.}
+
+So this day takes about <<engine_seconds_about|.0f>> seconds. A day of December 2025 holds
+<<engine_messages_2025_low_millions|.0f>> to <<engine_messages_2025_high_millions|.0f>> million messages. Those days were
+read from the packed files through a pipe, so the engine alone was not timed on them.
+
+\subsection{How it was checked}
+\begin{itemize}
+\item \textbf{Unit tests.} Both containers run against the ones of the standard library over random steps. Short
+made-up days are checked row by row against rows that are written out in the test, and each rule that a message can
+break is broken there at least once. The tests run under the address and undefined-behaviour checkers of the compiler.
+\item \textbf{An independent reference.} A slow book in Python shares no code with the engine. On five
+full days and <<engine_reference_symbols|d>> symbols the two agree row by row:
+<<engine_reference_quote_rows_millions|.1f>> million quote rows, <<engine_reference_executions_millions|.1f>> million
+executions, the counts of every second and <<engine_reference_snapshots|d>> snapshots of the book for each symbol.
+\item \textbf{The check can fail.} On 30 October 2019, with one size in one quote row changed by one share, the
+comparison names that symbol and no other. With one message taken out of the input, it names the symbol of that message.
+\item \textbf{Rules on full days.} The engine counts every break of ten rules, for all symbols: an order
+that is not there, more shares cancelled than open, time that runs backwards, a crossed book. On the
+two days of 2019 no rule breaks. On the eight days of December 2025 one rule
+counts <<engine_crossed_2025_low|,d>> to <<engine_crossed_2025_high|,d>> messages a day: the book of a trading symbol is
+crossed. These cases are not sorted yet. None of them is in one of the <<engine_reference_symbols|d>> symbols of the
+study. All ten days together have
+<<engine_messages_all_days_billions|.1f>> billion messages, and no order is left at the end of any day.
+\item \textbf{The browser build.} The page runs the same source, built for WebAssembly. For a made-up feed of one million
+messages it writes the same output files as the normal build, byte for byte. A workflow in the repository runs this
+test and the unit tests on Linux and on macOS at every push. Its results are on the Actions page of the repository.
+\end{itemize}
+
+\subsection{What is not checked}
+The engine and the reference come from the same reading of the feed specification. If that reading is wrong in a
+field, both are wrong in the same way. The prices of the rebuilt days are not compared with a second source. The
+check against the reference needs the files of Nasdaq, so nobody can repeat it from the repository alone.
+
+\section{Limits}
+\begin{itemize}
+\item The forecast half uses one family of models, one market and one kind of text. It shows memory in a backtest. It
+does not show that a language model cannot forecast.
+\item No meeting lies after the knowledge of the large model. So the test has no reader without memory to compare
+with, apart from simple rules.
+\item The trade half has three Fed days and five auctions. That is a case study. Nasdaq is
+one exchange among many, so the same trade costs less in all markets together, and orders that are not shown do not
+appear in the book.
+\item These days do not say whether it pays to keep quotes in the book at the release.
+\end{itemize}
+
+\section{Numbers and sources}
+No number of a result is typed into this text. A script fills each one in from a result file of the repository, and a
+second script fails if a digit stands in the text that is neither filled in nor on a short list of dates, names and
+definitions. These pages hold <<report_numbers_filled|d>> filled numbers.
+
+{\small
+\footnotesize\begin{enumerate}[leftmargin=1.6em,itemsep=0em,label={[\arabic*]}]
+\item J. Engelberg, A. Manela, W. Mullins and L. Vulicevic. Entity Neutering. Draft of 26 June 2026.
+\href{https://doi.org/10.2139/ssrn.5182756}{doi.org/10.2139/ssrn.5182756}
+\item A. Lopez-Lira, Y. Tang and M. Zhu. The Memorization Problem: Can We Trust LLMs' Economic Forecasts?
+\href{https://arxiv.org/abs/2504.14765}{arxiv.org/abs/2504.14765}
+\item N. Ng. What do LLMs remember about the markets? Citadel Global Quantitative Strategies, 8 December 2026.
+\href{https://www.citadel.com/careers/career-perspectives/what-do-llms-remember-about-the-markets}{citadel.com}
+\item Y. Oda and K. Izumi. Undated but Datable: Masked Bond-Market News and the Limits of LLM Backtests.
+\href{https://arxiv.org/abs/2612.28838}{arxiv.org/abs/2612.28838}
+\item Arunkumar V, Gangadharan G. R. and S. Senthilkumar. Reading or Remembering? Measuring Temporal Contamination in
+Language Models. \href{https://arxiv.org/abs/2611.21554}{arxiv.org/abs/2611.21554}
+\item M. Fleming, W. Liu and G. Nguyen. Intraday Price Pressure and Order Flow Around U.S. Treasury Auctions. Federal
+Reserve Bank of New York Staff Report 1188, revised July 2026.
+\href{https://doi.org/10.59576/sr.1188}{doi.org/10.59576/sr.1188}
+\item M. Fleming and E. Remolona. Price Formation and Liquidity in the U.S. Treasury Market: The Response to Public
+Information. Journal of Finance 54, 1999. Cited from its abstract.
+\href{https://doi.org/10.1111/0022-1082.00172}{doi.org/10.1111/0022-1082.00172}
+\item Model pages of the vendor of both models, read on 27 December 2026.
+\href{https://platform.claude.com/docs/en/models/overview}{platform.claude.com/docs/en/models/overview}
+\item Nasdaq. Public folder of TotalView-ITCH sample files.
+\href{https://emi.nasdaq.com/ITCH/Nasdaq\%20ITCH/}{emi.nasdaq.com/ITCH/Nasdaq ITCH}
+\item Data: statements of the Federal Open Market Committee, federalreserve.gov. Zero-coupon yields of the Federal
+Reserve Board staff, after G\"urkaynak, Sack and Wright,
+\href{https://www.federalreserve.gov/econres/feds/the-us-treasury-yield-curve-1961-to-the-present.htm}{federalreserve.gov/econres/feds}.
+Times of the statement and of the press conference: calendar of the Board,
+\href{https://www.federalreserve.gov/newsevents/2019-January.htm}{federalreserve.gov/newsevents}
+\item M. Scholtus, D. van Dijk and B. Frijns. Speed, algorithmic trading, and market quality around macroeconomic news
+announcements. Journal of Banking \& Finance 38, 2014. Read as Tinbergen Institute Discussion Paper 12-121/III.
+\href{https://doi.org/10.1016/j.jbankfin.2013.09.016}{doi.org/10.1016/j.jbankfin.2013.09.016}
+\end{enumerate}}
+
+\end{document}
